@@ -9,7 +9,11 @@ ball = det.BallConfig(
 )
 detector = det.BallDetector(ball)
 
-img = cv2.imread("test.png")
+img = cv2.imread("ball.webp")
+
+if img is None:
+    print("Error: Could not read the image.")
+    exit()
 
 rects = detector.detect(img)
 
