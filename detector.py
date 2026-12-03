@@ -24,7 +24,7 @@ class BallDetector:
             # 小さい領域は除外する（ノイズ除去）
             if area > 500:
                 x, y, w, h = cv2.boundingRect(contour)
-                ball_rects.append((x, y, w, h))
+                ball_rects.append((x, y, x + w, y + h))
                 print(f"Detected ball at: x={x}, y={y}, w={w}, h={h}")
 
         return ball_rects
