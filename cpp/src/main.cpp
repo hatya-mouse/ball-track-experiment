@@ -1,5 +1,4 @@
 #include <opencv2/opencv.hpp>
-#include <motcpp/trackers/bytetrack.hpp>
 #include <string>
 #include <iostream>
 #include "BallDetector.hpp"
@@ -18,9 +17,6 @@ int main()
     // Create a detector to detect the ball
     BallConfig blue_ball(cv::Scalar(100, 100, 100), cv::Scalar(130, 255, 255));
     BallDetector detector(blue_ball);
-
-    // Create a tracker to track objects over time
-    motcpp::trackers::ByteTrack tracker;
 
     cv::Mat frame;
     while (cap.read(frame))
