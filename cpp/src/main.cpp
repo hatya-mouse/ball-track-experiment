@@ -1,9 +1,11 @@
 #include <opencv2/opencv.hpp>
+#include <string>
 #include <iostream>
 
 int main()
 {
-    cv::VideoCapture cap(0);
+    std::string server_url = "http://192.168.224.147:50000/video";
+    cv::VideoCapture cap(server_url);
 
     cap.set(cv::CAP_PROP_FRAME_WIDTH, 640);
     cap.set(cv::CAP_PROP_FRAME_HEIGHT, 480);
