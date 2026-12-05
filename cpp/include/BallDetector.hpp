@@ -24,9 +24,14 @@ class BallDetector
 {
 private:
     BallConfig ball;
+    cv::Scalar specular_lower;
+    cv::Scalar specular_upper;
 
 public:
-    BallDetector(BallConfig ball) : ball(ball) {}
+    BallDetector(BallConfig ball, cv::Scalar specular_lower = cv::Scalar(100, 0, 180), cv::Scalar specular_upper = cv::Scalar(130, 255, 255))
+        : ball(ball), specular_lower(specular_lower), specular_upper(specular_upper) {}
 
     void detect(const cv::Mat &frame, std::vector<BallDetection> &detections);
+
+    cv::Mat ball_mask(const cv::Mat &frame);
 };

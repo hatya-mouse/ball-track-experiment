@@ -21,7 +21,7 @@ int main(int argc, char *argv[])
     cap.set(cv::CAP_PROP_AUTOFOCUS, 1);
 
     // Create a detector to detect the ball
-    BallConfig blue_ball(cv::Scalar(100, 100, 100), cv::Scalar(130, 255, 255));
+    BallConfig blue_ball(cv::Scalar(105, 60, 50), cv::Scalar(115, 255, 200));
     BallDetector detector(blue_ball);
 
     cv::Mat frame;
@@ -32,6 +32,9 @@ int main(int argc, char *argv[])
             std::cerr << "Error: Could not read frame" << std::endl;
             break;
         }
+
+        // cv::Mat test_frame = detector.ball_mask(frame);
+        // cv::imshow("Test Frame", test_frame);
 
         std::vector<BallDetection> detections;
         detector.detect(frame, detections);
