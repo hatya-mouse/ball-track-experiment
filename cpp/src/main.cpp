@@ -3,10 +3,16 @@
 #include <iostream>
 #include "BallDetector.hpp"
 
-int main()
+int main(int argc, char *argv[])
 {
+    if (argc < 2)
+    {
+        std::cerr << "Usage: " << argv[0] << " <server_url>" << std::endl;
+        return -1;
+    }
+
     // Set up the video capture from the server URL
-    std::string server_url = "http://192.168.0.100:50000/video";
+    const std::string server_url = std::string(argv[1]) + "/video";
     cv::VideoCapture cap(server_url);
 
     cap.set(cv::CAP_PROP_FRAME_WIDTH, 640);
@@ -33,6 +39,7 @@ int main()
         for (const auto &detection : detections)
         {
             cv::rectangle(frame, detection.bounding_box, cv::Scalar(0, 255, 0), 2);
+            cv::putText(frame, "Circularity: " + std::to_string(detection.circularity), detection.bounding_box.tl(), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 255, 0), 1);
         }
 
         cv::imshow("Camera", frame);

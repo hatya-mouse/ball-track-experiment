@@ -15,13 +15,26 @@ void BallDetector::detect(const cv::Mat &frame, std::vector<BallDetection> &dete
     // Collect bounding boxes for detected contours
     for (const auto &contour : contours)
     {
+        // Skip small contours
         double area = cv::contourArea(contour);
-        if (area > CONTOUR_AREA_THRESHOLD)
-        {
-            cv::Rect bounding_box = cv::boundingRect(contour);
-            double perimeter = cv::arcLength(contour, true);
-            double circularity = 4.0 * CV_PI * area / (perimeter * perimeter);
-            detections.push_back(BallDetection(bounding_box, circularity));
-        }
+        if (area < CONTOUR_AREA_THRESHOLD)
+            continue;
+
+        std::vector<cv::Point> hull;
+        cv::convexHull(contour, hull);
+
+        cv::Point2f center;
+        float radius;
+        cv::minEnclosingCircle(hull, center, radius);
+
+        double hullArea = cv::contourArea(hull);
+        double circleArea = CV_PI * radius * radius;
+        double areaRatio = (hullArea > 0) ? (hullArea / circleArea) : 0.0;
+
+        if (areaRatio < 0.7) // Filter out non-circular shapes
+            continue;
+
+        const cv::Rect bounding_box = cv::boundingRect(hull);
+        detections.push_back(BallDetection(bounding_box, areaRatio));
     }
 }
