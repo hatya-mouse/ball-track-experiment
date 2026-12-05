@@ -1,7 +1,5 @@
 #include <opencv2/opencv.hpp>
 
-const double CONTOUR_AREA_THRESHOLD = 500.0;
-
 struct BallConfig
 {
     cv::Scalar lower_color;
@@ -33,5 +31,9 @@ public:
 
     void detect(const cv::Mat &frame, std::vector<BallDetection> &detections);
 
-    cv::Mat ball_mask(const cv::Mat &frame);
+    cv::Mat ball_mask(const cv::Mat &frame, float min_area = 500.0f);
 };
+
+std::vector<BallDetection> detect_overlapping_balls(const cv::Mat &mask, float min_radius = 15.0f);
+
+double calculate_circularity(const std::vector<std::vector<cv::Point>> &contours, int cx, int cy, float radius);

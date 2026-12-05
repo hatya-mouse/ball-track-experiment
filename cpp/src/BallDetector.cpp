@@ -4,51 +4,10 @@
 void BallDetector::detect(const cv::Mat &frame, std::vector<BallDetection> &detections)
 {
     cv::Mat masked_frame = ball_mask(frame);
-
-    // Find contours in the combined mask
-    std::vector<std::vector<cv::Point>> contours;
-    cv::findContours(masked_frame, contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
-
-    // Collect bounding boxes for detected contours
-    for (const auto &contour : contours)
-    {
-        // Skip small contours
-        double area = cv::contourArea(contour);
-        if (area < CONTOUR_AREA_THRESHOLD)
-            continue;
-
-        // Calculate circularity to filter out non-circular shapes
-        std::vector<cv::Point> hull;
-        cv::convexHull(contour, hull);
-        const double perimeter = cv::arcLength(hull, true);
-        const double circularity = (4 * CV_PI * area) / (perimeter * perimeter);
-        if (circularity < 0.85 || circularity > 1.15)
-            continue;
-
-        // Then calculate inertia ratio to filter out elongated shapes
-        cv::Moments moments = cv::moments(contour);
-        double denominator = std::sqrt(std::pow(2 * moments.mu11, 2) + std::pow(moments.mu20 - moments.mu02, 2));
-        double eps = 1e-2;
-        double inertia_ratio = 1.0;
-
-        if (denominator > eps)
-        {
-            double cosmin = (moments.mu20 - moments.mu02) / denominator;
-            double sinmin = 2 * moments.mu11 / denominator;
-            double imin = 0.5 * (moments.mu20 + moments.mu02) - 0.5 * (moments.mu20 - moments.mu02) * cosmin - moments.mu11 * sinmin;
-            double imax = 0.5 * (moments.mu20 + moments.mu02) + 0.5 * (moments.mu20 - moments.mu02) * cosmin + moments.mu11 * sinmin;
-            inertia_ratio = imin / imax;
-        }
-
-        if (inertia_ratio < 0.1 || inertia_ratio > 10.0) // Filter out elongated shapes
-            continue;
-
-        const cv::Rect bounding_box = cv::boundingRect(hull);
-        detections.push_back(BallDetection(bounding_box, circularity));
-    }
+    detections = detect_overlapping_balls(masked_frame);
 }
 
-cv::Mat BallDetector::ball_mask(const cv::Mat &frame)
+cv::Mat BallDetector::ball_mask(const cv::Mat &frame, float min_area)
 {
     cv::Mat blurred, hsv;
     cv::GaussianBlur(frame, blurred, cv::Size(7, 7), 0);
@@ -74,7 +33,7 @@ cv::Mat BallDetector::ball_mask(const cv::Mat &frame)
 
     for (const auto &contour : color_contours)
     {
-        if (cv::contourArea(contour) < CONTOUR_AREA_THRESHOLD)
+        if (cv::contourArea(contour) < min_area)
         {
             continue;
         }
@@ -98,4 +57,70 @@ cv::Mat BallDetector::ball_mask(const cv::Mat &frame)
     cv::dilate(final_mask, final_mask, cv::Mat(), cv::Point(-1, -1), 2);
 
     return final_mask;
+}
+
+std::vector<BallDetection> detect_overlapping_balls(const cv::Mat &mask, float min_radius)
+{
+    std::vector<std::vector<cv::Point>> contours;
+    cv::findContours(mask.clone(), contours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
+
+    // Calculate the distance transform of the mask to find the centers of overlapping balls
+    cv::Mat distance_transform;
+    cv::distanceTransform(mask, distance_transform, cv::DIST_L2, 5);
+
+    // Find local maxima in the distance transform to identify potential ball centers
+    int kernel_size = static_cast<int>(min_radius * 1.5f) | 1;
+    cv::Mat kernel = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(kernel_size, kernel_size));
+    cv::Mat dilated_distance;
+    cv::dilate(distance_transform, dilated_distance, kernel);
+
+    // Get the local maxima by comparing the distance transform with the dilated version
+    cv::Mat local_maxima = (distance_transform == dilated_distance) & (distance_transform >= min_radius);
+
+    // Extract connected components of peaks to identify overlapping balls
+    cv::Mat labels, stats, centroids;
+    int num_labels = cv::connectedComponentsWithStats(local_maxima, labels, stats, centroids);
+
+    std::vector<BallDetection> overlapping_balls;
+    for (int i = 1; i < num_labels; ++i)
+    {
+        int cx = static_cast<int>(centroids.at<double>(i, 0));
+        int cy = static_cast<int>(centroids.at<double>(i, 1));
+        float radius = distance_transform.at<float>(cy, cx);
+        if (radius < min_radius)
+            continue;
+
+        const double circularity = calculate_circularity(contours, cx, cy, radius);
+        if (circularity < 0.85 || circularity > 1.15)
+            continue;
+
+        cv::Rect bounding_box = cv::Rect(cx - radius, cy - radius, 2 * radius, 2 * radius);
+        overlapping_balls.push_back(BallDetection(bounding_box, circularity));
+    }
+
+    return overlapping_balls;
+}
+
+double calculate_circularity(const std::vector<std::vector<cv::Point>> &contours, int cx, int cy, float radius)
+{
+    std::vector<cv::Point> local_contour;
+    const float local_radius = radius * 1.5f;
+    for (const auto &contour : contours)
+    {
+        for (const auto &point : contour)
+        {
+            const float dx = static_cast<float>(point.x - cx);
+            const float dy = static_cast<float>(point.y - cy);
+            if (dx * dx + dy * dy <= local_radius * local_radius)
+                local_contour.push_back(point);
+        }
+    }
+
+    std::vector<cv::Point> hull;
+    cv::convexHull(local_contour, hull);
+    const double perimeter = cv::arcLength(hull, true);
+    if (perimeter <= 0.0)
+        return 0.0;
+
+    return (4.0 * CV_PI * cv::contourArea(hull)) / (perimeter * perimeter);
 }
