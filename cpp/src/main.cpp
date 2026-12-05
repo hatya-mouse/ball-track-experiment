@@ -6,7 +6,7 @@
 int main()
 {
     // Set up the video capture from the server URL
-    std::string server_url = "http://192.168.224.147:50000/video";
+    std::string server_url = "http://192.168.0.100:50000/video";
     cv::VideoCapture cap(server_url);
 
     cap.set(cv::CAP_PROP_FRAME_WIDTH, 640);
@@ -27,12 +27,12 @@ int main()
             break;
         }
 
-        std::vector<cv::Rect> bounding_boxes;
-        detector.detect(frame, bounding_boxes);
+        std::vector<BallDetection> detections;
+        detector.detect(frame, detections);
 
-        for (const auto &box : bounding_boxes)
+        for (const auto &detection : detections)
         {
-            cv::rectangle(frame, box, cv::Scalar(0, 255, 0), 2);
+            cv::rectangle(frame, detection.bounding_box, cv::Scalar(0, 255, 0), 2);
         }
 
         cv::imshow("Camera", frame);

@@ -11,6 +11,15 @@ struct BallConfig
         : lower_color(lower), upper_color(upper) {}
 };
 
+struct BallDetection
+{
+    cv::Rect bounding_box;
+    double circularity;
+
+    BallDetection(const cv::Rect &box, const double c)
+        : bounding_box(box), circularity(c) {}
+};
+
 class BallDetector
 {
 private:
@@ -19,5 +28,5 @@ private:
 public:
     BallDetector(BallConfig ball) : ball(ball) {}
 
-    void detect(const cv::Mat &frame, std::vector<cv::Rect> &bounding_boxes);
+    void detect(const cv::Mat &frame, std::vector<BallDetection> &detections);
 };

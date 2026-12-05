@@ -1,7 +1,7 @@
 #include <opencv2/opencv.hpp>
 #include "BallDetector.hpp"
 
-void BallDetector::detect(const cv::Mat &frame, std::vector<cv::Rect> &bounding_boxes)
+void BallDetector::detect(const cv::Mat &frame, std::vector<BallDetection> &detections)
 {
     cv::Mat hsv_frame;
     cv::cvtColor(frame, hsv_frame, cv::COLOR_BGR2HSV);
@@ -19,7 +19,9 @@ void BallDetector::detect(const cv::Mat &frame, std::vector<cv::Rect> &bounding_
         if (area > CONTOUR_AREA_THRESHOLD)
         {
             cv::Rect bounding_box = cv::boundingRect(contour);
-            bounding_boxes.push_back(bounding_box);
+            double perimeter = cv::arcLength(contour, true);
+            double circularity = 4.0 * CV_PI * area / (perimeter * perimeter);
+            detections.push_back(BallDetection(bounding_box, circularity));
         }
     }
 }
