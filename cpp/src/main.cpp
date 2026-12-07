@@ -1,12 +1,11 @@
+#include "BallDetector.hpp"
+#include "Tracker.hpp"
+#include <iostream>
 #include <opencv2/opencv.hpp>
 #include <string>
-#include <iostream>
-#include "BallDetector.hpp"
 
-int main(int argc, char *argv[])
-{
-    if (argc < 2)
-    {
+int main(int argc, char *argv[]) {
+    if (argc < 2) {
         std::cerr << "Usage: " << argv[0] << " <server_url>" << std::endl;
         return -1;
     }
@@ -24,11 +23,12 @@ int main(int argc, char *argv[])
     BallConfig blue_ball(cv::Scalar(105, 60, 50), cv::Scalar(115, 255, 200));
     BallDetector detector(blue_ball);
 
+    // Create a tracker to track the ball over time
+    Tracker tracker;
+
     cv::Mat frame;
-    while (cap.read(frame))
-    {
-        if (frame.empty())
-        {
+    while (cap.read(frame)) {
+        if (frame.empty()) {
             std::cerr << "Error: Could not read frame" << std::endl;
             break;
         }
@@ -36,20 +36,25 @@ int main(int argc, char *argv[])
         // cv::Mat test_frame = detector.ball_mask(frame);
         // cv::imshow("Test Frame", test_frame);
 
-        std::vector<BallDetection> detections;
+        std::vector<cv::Rect2f> detections;
         detector.detect(frame, detections);
 
-        for (const auto &detection : detections)
-        {
-            cv::rectangle(frame, detection.bounding_box, cv::Scalar(0, 255, 0), 2);
-            cv::putText(frame, "Circularity: " + std::to_string(detection.circularity), detection.bounding_box.tl(), cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 255, 0), 1);
+        // Update the tracker with the detected balls
+        tracker.update(detections);
+
+        for (const auto &detection : detections) {
+            cv::rectangle(frame, detection.bounding_box, cv::Scalar(0, 255, 0),
+                          2);
+            cv::putText(frame,
+                        "Circularity: " + std::to_string(detection.circularity),
+                        detection.bounding_box.tl(), cv::FONT_HERSHEY_SIMPLEX,
+                        0.5, cv::Scalar(0, 255, 0), 1);
         }
 
         cv::imshow("Camera", frame);
 
         char key = static_cast<char>(cv::waitKey(1));
-        if (key == '9' || key == 27)
-        {
+        if (key == '9' || key == 27) {
             break;
         }
     }
