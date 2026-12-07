@@ -10,9 +10,6 @@ std::vector<int> hungarian(const std::vector<std::vector<double>> &a) {
     if (m == 0)
         return std::vector<int>(n, -1);
 
-    int n = (int)a.size();
-    int m = (int)a[0].size(); // n <= m
-
     std::vector<double> u(n + 1), v(m + 1);
     std::vector<int> p(m + 1), way(m + 1);
 
