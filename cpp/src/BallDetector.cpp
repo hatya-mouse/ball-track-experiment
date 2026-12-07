@@ -63,9 +63,18 @@ cv::Mat BallDetector::ball_mask(const cv::Mat &frame, float min_area) {
 
 std::vector<cv::Rect2f> detect_overlapping_balls(const cv::Mat &mask,
                                                  float min_radius) {
-    std::vector<std::vector<cv::Point2f>> contours;
-    cv::findContours(mask.clone(), contours, cv::RETR_EXTERNAL,
+    std::vector<std::vector<cv::Point>> integer_contours;
+    cv::findContours(mask.clone(), integer_contours, cv::RETR_EXTERNAL,
                      cv::CHAIN_APPROX_SIMPLE);
+
+    std::vector<std::vector<cv::Point2f>> contours;
+    contours.reserve(integer_contours.size());
+    for (const auto &integer_contour : integer_contours) {
+        auto &contour = contours.emplace_back();
+        contour.reserve(integer_contour.size());
+        for (const auto &point : integer_contour)
+            contour.emplace_back(point.x, point.y);
+    }
 
     // Calculate the distance transform of the mask to find the centers of
     // overlapping balls

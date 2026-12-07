@@ -74,5 +74,13 @@ Tracker::update(const std::vector<cv::Rect2f> &detections) {
         }
     }
 
+    /// Remove missed tracks that have not been detected for a certain number of
+    /// frames
+    tracks.erase(std::remove_if(tracks.begin(), tracks.end(),
+                                [](const Track &track) {
+                                    return track.missed > MISS_THRESHOLD;
+                                }),
+                 tracks.end());
+
     return tracks;
 }

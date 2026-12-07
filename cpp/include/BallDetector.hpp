@@ -32,5 +32,5 @@ std::vector<cv::Rect2f> detect_overlapping_balls(const cv::Mat &mask,
                                                  float min_radius);
 
 double
-calculate_circularity(const std::vector<std::vector<cv::Point>> &contours,
-                      int cx, int cy, float radius);
+calculate_circularity(const std::vector<std::vector<cv::Point2f>> &contours,
+                      float cx, float cy, float radius);

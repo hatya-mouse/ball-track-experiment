@@ -4,6 +4,8 @@
 #include <opencv2/opencv.hpp>
 #include <optional>
 
+const int MISS_THRESHOLD = 5;
+
 struct Track {
     int id;
 
