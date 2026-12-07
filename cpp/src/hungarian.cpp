@@ -1,6 +1,15 @@
 #include <vector>
 
 std::vector<int> hungarian(const std::vector<std::vector<double>> &a) {
+    // Check if the input matrix is empty
+    int n = static_cast<int>(a.size());
+    if (n == 0)
+        return {};
+
+    int m = static_cast<int>(a[0].size());
+    if (m == 0)
+        return std::vector<int>(n, -1);
+
     int n = (int)a.size();
     int m = (int)a[0].size(); // n <= m
 
