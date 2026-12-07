@@ -1,7 +1,9 @@
+#include <stdexcept>
 #include <vector>
 
-std::vector<int> hungarian(const std::vector<std::vector<double>> &a) {
-    // Check if the input matrix is empty
+using CostMatrix = std::vector<std::vector<double>>;
+
+std::vector<int> hungarian(const CostMatrix &a) {
     int n = static_cast<int>(a.size());
     if (n == 0)
         return {};
@@ -9,6 +11,36 @@ std::vector<int> hungarian(const std::vector<std::vector<double>> &a) {
     int m = static_cast<int>(a[0].size());
     if (m == 0)
         return std::vector<int>(n, -1);
+
+    // Validate matrix dimensions
+    for (const auto &row : a) {
+        if (static_cast<int>(row.size()) != m)
+            throw std::invalid_argument(
+                "Hungarian: matrix must be rectangular");
+    }
+
+    // Transpose when rows > columns
+    if (n > m) {
+        CostMatrix transposed(m, std::vector<double>(n));
+
+        for (int i = 0; i < n; ++i) {
+            for (int j = 0; j < m; ++j) {
+                transposed[j][i] = a[i][j];
+            }
+        }
+
+        auto reversed = hungarian(transposed);
+
+        std::vector<int> result(n, -1);
+
+        for (int j = 0; j < m; ++j) {
+            if (reversed[j] != -1) {
+                result[reversed[j]] = j;
+            }
+        }
+
+        return result;
+    }
 
     std::vector<double> u(n + 1), v(m + 1);
     std::vector<int> p(m + 1), way(m + 1);
@@ -62,7 +94,6 @@ std::vector<int> hungarian(const std::vector<std::vector<double>> &a) {
         } while (j0 != 0);
     }
 
-    // Assign columns of the nonzero values to the result vector
     std::vector<int> result(n, -1);
 
     for (int j = 1; j <= m; ++j) {

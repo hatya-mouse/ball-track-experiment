@@ -17,6 +17,15 @@ void Track::update(const cv::Rect2f &new_rect) {
 
 const std::vector<Track> &
 Tracker::update(const std::vector<cv::Rect2f> &detections) {
+    // If there are no existing tracks, create new tracks for each detection
+    if (tracks.empty()) {
+        for (const auto &detection : detections) {
+            Track new_track(create_id(), detection);
+            tracks.emplace_back(new_track);
+        }
+        return tracks;
+    }
+
     // Predict the position of the ball using the Kalman filter
     std::vector<cv::Point2f> predictions;
     for (Track &track : tracks) {
@@ -53,7 +62,7 @@ Tracker::update(const std::vector<cv::Rect2f> &detections) {
             track.update(detections[j]);
         } else {
             ++track.missed;
-            track.update(track.rect + predictions[j]);
+            track.update(track.rect + (predictions[i] - center(track.rect)));
         }
     }
 

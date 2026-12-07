@@ -7,7 +7,7 @@
             "request": "launch",
             "program": "${workspaceFolder}/cpp/build/tracker",
             "args": [
-                "http://localhost:50000"
+                "http://192.168.224.147:50000"
             ],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}/cpp",

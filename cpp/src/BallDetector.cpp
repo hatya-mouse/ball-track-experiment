@@ -63,7 +63,7 @@ cv::Mat BallDetector::ball_mask(const cv::Mat &frame, float min_area) {
 
 std::vector<cv::Rect2f> detect_overlapping_balls(const cv::Mat &mask,
                                                  float min_radius) {
-    std::vector<std::vector<cv::Point>> contours;
+    std::vector<std::vector<cv::Point2f>> contours;
     cv::findContours(mask.clone(), contours, cv::RETR_EXTERNAL,
                      cv::CHAIN_APPROX_SIMPLE);
 
@@ -113,9 +113,9 @@ std::vector<cv::Rect2f> detect_overlapping_balls(const cv::Mat &mask,
 }
 
 double
-calculate_circularity(const std::vector<std::vector<cv::Point>> &contours,
-                      int cx, int cy, float radius) {
-    std::vector<cv::Point> local_contour;
+calculate_circularity(const std::vector<std::vector<cv::Point2f>> &contours,
+                      float cx, float cy, float radius) {
+    std::vector<cv::Point2f> local_contour;
     const float local_radius = radius * 1.5f;
     for (const auto &contour : contours) {
         for (const auto &point : contour) {
@@ -126,7 +126,10 @@ calculate_circularity(const std::vector<std::vector<cv::Point>> &contours,
         }
     }
 
-    std::vector<cv::Point> hull;
+    if (local_contour.size() < 3)
+        return 0.0;
+
+    std::vector<cv::Point2f> hull;
     cv::convexHull(local_contour, hull);
 
     const double perimeter = cv::arcLength(hull, true);
