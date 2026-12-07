@@ -40,15 +40,14 @@ int main(int argc, char *argv[]) {
         detector.detect(frame, detections);
 
         // Update the tracker with the detected balls
-        tracker.update(detections);
+        const std::vector<Track> &tracks = tracker.update(detections);
 
-        for (const auto &detection : detections) {
-            cv::rectangle(frame, detection.bounding_box, cv::Scalar(0, 255, 0),
-                          2);
-            cv::putText(frame,
-                        "Circularity: " + std::to_string(detection.circularity),
-                        detection.bounding_box.tl(), cv::FONT_HERSHEY_SIMPLEX,
-                        0.5, cv::Scalar(0, 255, 0), 1);
+        for (const auto &track : tracks) {
+            cv::rectangle(frame, track.rect, cv::Scalar(0, 255, 0), 2);
+            cv::putText(frame, std::to_string(track.id),
+                        cv::Point(track.rect.x, track.rect.y - 5),
+                        cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 255, 0),
+                        2);
         }
 
         cv::imshow("Camera", frame);

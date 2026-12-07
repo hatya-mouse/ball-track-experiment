@@ -1,6 +1,6 @@
 #include "Tracker.hpp"
-#include "hungarian.cpp"
-#include "utils.cpp"
+#include "hungarian.hpp"
+#include "utils.hpp"
 #include <opencv2/opencv.hpp>
 #include <optional>
 
@@ -8,16 +8,14 @@ using CostMatrix = std::vector<std::vector<double>>;
 
 constexpr double INF = 1e9;
 
-cv::Rect2f Track::predict() {
-    cv::Rect2f predicted_rect = rect.value() + velocity;
-    return predicted_rect;
-}
+cv::Point2f Track::predict() { return center(rect) + velocity; }
 
 void Track::update(const cv::Rect2f &new_rect) {
     velocity = center(new_rect) - center(rect);
     rect = new_rect;
 }
 
+const std::vector<Track> &
 Tracker::update(const std::vector<cv::Rect2f> &detections) {
     // Predict the position of the ball using the Kalman filter
     std::vector<cv::Point2f> predictions;
@@ -32,7 +30,7 @@ Tracker::update(const std::vector<cv::Rect2f> &detections) {
                      std::vector<double>(detections.size(), INF));
     for (size_t i = 0; i < predictions.size(); ++i) {
         for (size_t j = 0; j < detections.size(); ++j) {
-            costs[i][j] = cv::norm(*predictions[i] - center(detections[j]));
+            costs[i][j] = cv::norm(predictions[i] - center(detections[j]));
         }
     }
 
@@ -55,7 +53,7 @@ Tracker::update(const std::vector<cv::Rect2f> &detections) {
             track.update(detections[j]);
         } else {
             ++track.missed;
-            track.update(predictions[j]);
+            track.update(track.rect + predictions[j]);
         }
     }
 
@@ -66,4 +64,6 @@ Tracker::update(const std::vector<cv::Rect2f> &detections) {
             tracks.emplace_back(new_track);
         }
     }
+
+    return tracks;
 }

@@ -1,3 +1,5 @@
+#pragma once
+
 #include <opencv2/opencv.hpp>
 
 struct BallConfig {
@@ -21,13 +23,13 @@ public:
         : ball(ball), specular_lower(specular_lower),
           specular_upper(specular_upper) {}
 
-    void detect(const cv::Mat &frame, std::vector<cv::Rect> &detections);
+    void detect(const cv::Mat &frame, std::vector<cv::Rect2f> &detections);
 
     cv::Mat ball_mask(const cv::Mat &frame, float min_area = 500.0f);
 };
 
-std::vector<cv::Rect> detect_overlapping_balls(const cv::Mat &mask,
-                                               float min_radius = 15.0f);
+std::vector<cv::Rect2f> detect_overlapping_balls(const cv::Mat &mask,
+                                                 float min_radius);
 
 double
 calculate_circularity(const std::vector<std::vector<cv::Point>> &contours,

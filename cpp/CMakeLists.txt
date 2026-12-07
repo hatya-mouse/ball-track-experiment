@@ -11,7 +11,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(OpenCV REQUIRED)
 
 # Add source files
-add_executable(tracker src/main.cpp src/BallDetector.cpp)
+add_executable(tracker src/main.cpp src/BallDetector.cpp src/Tracker.cpp src/utils.cpp src/hungarian.cpp)
 
 # Link libraries
 target_include_directories(tracker PRIVATE ${OpenCV_INCLUDE_DIRS})

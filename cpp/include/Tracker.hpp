@@ -1,3 +1,5 @@
+#pragma once
+
 #include "BallDetector.hpp"
 #include <opencv2/opencv.hpp>
 #include <optional>
@@ -11,7 +13,7 @@ struct Track {
     int missed = 0;
     int hits = 0;
 
-    std::optional<cv::Rect2f> predict();
+    cv::Point2f predict();
     void update(const cv::Rect2f &new_rect);
 
     Track(int id, const cv::Rect2f &initial_rect)
@@ -27,5 +29,5 @@ private:
 public:
     Tracker() {}
 
-    void update(const std::vector<cv::Rect2f> &detections);
-}
+    const std::vector<Track> &update(const std::vector<cv::Rect2f> &detections);
+};

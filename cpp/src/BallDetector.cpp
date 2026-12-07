@@ -4,7 +4,7 @@
 void BallDetector::detect(const cv::Mat &frame,
                           std::vector<cv::Rect2f> &detections) {
     cv::Mat masked_frame = ball_mask(frame);
-    detections = detect_overlapping_balls(masked_frame);
+    detections = detect_overlapping_balls(masked_frame, 15.0f);
 }
 
 cv::Mat BallDetector::ball_mask(const cv::Mat &frame, float min_area) {
@@ -90,7 +90,7 @@ std::vector<cv::Rect2f> detect_overlapping_balls(const cv::Mat &mask,
     int num_labels = cv::connectedComponentsWithStats(local_maxima, labels,
                                                       stats, centroids);
 
-    std::vector<BallDetection> overlapping_balls;
+    std::vector<cv::Rect2f> overlapping_balls;
     for (int i = 1; i < num_labels; ++i) {
         float cx = static_cast<float>(centroids.at<double>(i, 0));
         float cy = static_cast<float>(centroids.at<double>(i, 1));
