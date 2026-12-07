@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "/home/hacha/ball-track-experiment/cpp"
+    "cmake.sourceDirectory": "/home/hacha/ball-track-experiment/cpp",
+    "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json"
 }
