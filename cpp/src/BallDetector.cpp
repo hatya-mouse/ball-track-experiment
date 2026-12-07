@@ -34,9 +34,7 @@ cv::Mat BallDetector::ball_mask(const cv::Mat &frame, float min_area)
     for (const auto &contour : color_contours)
     {
         if (cv::contourArea(contour) < min_area)
-        {
             continue;
-        }
 
         cv::Point2f center;
         float radius = 0;
@@ -86,6 +84,7 @@ std::vector<BallDetection> detect_overlapping_balls(const cv::Mat &mask, float m
     {
         int cx = static_cast<int>(centroids.at<double>(i, 0));
         int cy = static_cast<int>(centroids.at<double>(i, 1));
+
         float radius = distance_transform.at<float>(cy, cx);
         if (radius < min_radius)
             continue;
@@ -118,6 +117,7 @@ double calculate_circularity(const std::vector<std::vector<cv::Point>> &contours
 
     std::vector<cv::Point> hull;
     cv::convexHull(local_contour, hull);
+
     const double perimeter = cv::arcLength(hull, true);
     if (perimeter <= 0.0)
         return 0.0;
