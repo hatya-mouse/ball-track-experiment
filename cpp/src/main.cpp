@@ -36,11 +36,11 @@ int main(int argc, char *argv[]) {
         // cv::Mat test_frame = detector.ball_mask(frame);
         // cv::imshow("Test Frame", test_frame);
 
-        std::vector<cv::Rect2f> detections;
+        std::vector<BallDetection> detections;
         detector.detect(frame, detections);
 
         // Update the tracker with the detected balls
-        const std::vector<Track> &tracks = tracker.update(detections);
+        const std::vector<Track> tracks = tracker.update(detections, frame);
 
         for (const auto &track : tracks) {
             cv::rectangle(frame, track.rect, cv::Scalar(0, 255, 0), 2);

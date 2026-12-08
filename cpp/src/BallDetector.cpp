@@ -2,7 +2,7 @@
 #include <opencv2/opencv.hpp>
 
 void BallDetector::detect(const cv::Mat &frame,
-                          std::vector<cv::Rect2f> &detections) {
+                          std::vector<BallDetection> &detections) {
     cv::Mat masked_frame = ball_mask(frame);
     detections = detect_overlapping_balls(masked_frame, 15.0f);
 }
@@ -61,8 +61,8 @@ cv::Mat BallDetector::ball_mask(const cv::Mat &frame, float min_area) {
     return final_mask;
 }
 
-std::vector<cv::Rect2f> detect_overlapping_balls(const cv::Mat &mask,
-                                                 float min_radius) {
+std::vector<BallDetection> detect_overlapping_balls(const cv::Mat &mask,
+                                                    float min_radius) {
     std::vector<std::vector<cv::Point>> integer_contours;
     cv::findContours(mask.clone(), integer_contours, cv::RETR_EXTERNAL,
                      cv::CHAIN_APPROX_SIMPLE);
@@ -99,7 +99,7 @@ std::vector<cv::Rect2f> detect_overlapping_balls(const cv::Mat &mask,
     int num_labels = cv::connectedComponentsWithStats(local_maxima, labels,
                                                       stats, centroids);
 
-    std::vector<cv::Rect2f> overlapping_balls;
+    std::vector<BallDetection> overlapping_balls;
     for (int i = 1; i < num_labels; ++i) {
         float cx = static_cast<float>(centroids.at<double>(i, 0));
         float cy = static_cast<float>(centroids.at<double>(i, 1));
@@ -115,7 +115,8 @@ std::vector<cv::Rect2f> detect_overlapping_balls(const cv::Mat &mask,
 
         cv::Rect2f bounding_box =
             cv::Rect(cx - radius, cy - radius, 2.0 * radius, 2.0 * radius);
-        overlapping_balls.push_back(bounding_box);
+        BallDetection detection = BallDetection(bounding_box, circularity);
+        overlapping_balls.push_back(detection);
     }
 
     return overlapping_balls;
