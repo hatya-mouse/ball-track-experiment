@@ -2,11 +2,11 @@
 #include "BallDetector.hpp"
 #include "hungarian.hpp"
 #include "utils.hpp"
-#include <motcpp/trackers/sort.hpp>
+#include <motcpp/trackers/bytetrack.hpp>
 #include <opencv2/opencv.hpp>
 #include <optional>
 
-Tracker::Tracker() : tracker(motcpp::trackers::Sort()) {}
+Tracker::Tracker() : tracker(motcpp::trackers::ByteTrack()) {}
 
 const std::vector<Track>
 Tracker::update(const std::vector<BallDetection> &detections, cv::Mat &frame) {

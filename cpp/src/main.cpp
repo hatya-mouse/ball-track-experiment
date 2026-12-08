@@ -33,8 +33,8 @@ int main(int argc, char *argv[]) {
             break;
         }
 
-        // cv::Mat test_frame = detector.ball_mask(frame);
-        // cv::imshow("Test Frame", test_frame);
+        cv::Mat display_frame = detector.ball_mask(frame);
+        // cv::imshow("Test Frame", display_frame);
 
         std::vector<BallDetection> detections;
         detector.detect(frame, detections);
@@ -42,15 +42,16 @@ int main(int argc, char *argv[]) {
         // Update the tracker with the detected balls
         const std::vector<Track> tracks = tracker.update(detections, frame);
 
+        // cv::Mat display_frame = cv::Mat::zeros(frame.size(), frame.type());
         for (const auto &track : tracks) {
-            cv::rectangle(frame, track.rect, cv::Scalar(0, 255, 0), 2);
-            cv::putText(frame, std::to_string(track.id),
+            cv::rectangle(display_frame, track.rect, cv::Scalar(0, 255, 0), 2);
+            cv::putText(display_frame, std::to_string(track.id),
                         cv::Point(track.rect.x, track.rect.y - 5),
                         cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 255, 0),
                         2);
         }
 
-        cv::imshow("Camera", frame);
+        cv::imshow("Camera", display_frame);
 
         char key = static_cast<char>(cv::waitKey(1));
         if (key == '9' || key == 27) {

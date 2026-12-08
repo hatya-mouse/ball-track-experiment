@@ -1,7 +1,7 @@
 #pragma once
 
 #include "BallDetector.hpp"
-#include <motcpp/trackers/sort.hpp>
+#include <motcpp/trackers/bytetrack.hpp>
 #include <opencv2/opencv.hpp>
 #include <optional>
 
@@ -16,7 +16,7 @@ struct Track {
 
 class Tracker {
 private:
-    motcpp::trackers::Sort tracker;
+    motcpp::trackers::ByteTrack tracker;
 
 public:
     Tracker();
