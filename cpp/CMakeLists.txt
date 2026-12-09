@@ -21,7 +21,7 @@ find_package(OpenCV REQUIRED)
 # find_package(motcpp REQUIRED)
 
 # Add source files
-add_executable(tracker src/main.cpp src/BallDetector.cpp src/Tracker.cpp src/utils.cpp src/hungarian.cpp)
+add_executable(tracker src/main.cpp src/BallDetector.cpp src/Tracker.cpp src/utils.cpp)
 
 # Link libraries
 target_link_libraries(tracker PRIVATE ${OpenCV_LIBS})
