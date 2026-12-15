@@ -1,5 +1,6 @@
 #include "BallDetector.hpp"
 #include "Tracker.hpp"
+#include <chrono>
 #include <iostream>
 #include <opencv2/opencv.hpp>
 #include <string>
@@ -26,6 +27,10 @@ int main(int argc, char *argv[]) {
     // Create a tracker to track the ball over time
     Tracker tracker;
 
+    // For performance measurement
+    int64_t iterations = 0;
+    std::chrono::steady_clock::duration total_duration;
+
     cv::Mat frame;
     while (cap.read(frame)) {
         if (frame.empty()) {
@@ -33,14 +38,21 @@ int main(int argc, char *argv[]) {
             break;
         }
 
-        cv::Mat display_frame = detector.ball_mask(frame);
+        // cv::Mat display_frame = detector.ball_mask(frame);
         // cv::imshow("Test Frame", display_frame);
+        cv::Mat display_frame = frame.clone();
+
+        auto start = std::chrono::steady_clock::now();
 
         std::vector<BallDetection> detections;
         detector.detect(frame, detections);
 
         // Update the tracker with the detected balls
         const std::vector<Track> tracks = tracker.update(detections, frame);
+
+        auto end = std::chrono::steady_clock::now();
+        total_duration += (end - start);
+        ++iterations;
 
         // cv::Mat display_frame = cv::Mat::zeros(frame.size(), frame.type());
         for (const auto &track : tracks) {
@@ -58,6 +70,11 @@ int main(int argc, char *argv[]) {
             break;
         }
     }
+
+    std::chrono::duration<double, std::milli> total_ms = total_duration;
+    double avg_ms = total_ms.count() / iterations;
+    std::cout << "Average: " << avg_ms << " ms (" << avg_ms * 1000.0
+              << " us)\n";
 
     cap.release();
     cv::destroyAllWindows();
