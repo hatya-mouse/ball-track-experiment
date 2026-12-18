@@ -22,11 +22,16 @@ find_package(OpenCV REQUIRED)
 
 # Add source files
 add_executable(tracker src/main.cpp src/BallDetector.cpp src/Tracker.cpp src/utils.cpp)
+add_executable(tracker_eval src/eval_main.cpp src/BallDetector.cpp src/Tracker.cpp src/utils.cpp)
 
 # Link libraries
 target_link_libraries(tracker PRIVATE ${OpenCV_LIBS})
 target_link_libraries(tracker PRIVATE motcpp::motcpp)
+target_link_libraries(tracker_eval PRIVATE ${OpenCV_LIBS})
+target_link_libraries(tracker_eval PRIVATE motcpp::motcpp)
 
 # Include directories
 target_include_directories(tracker PRIVATE ${OpenCV_INCLUDE_DIRS})
 target_include_directories(tracker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_include_directories(tracker_eval PRIVATE ${OpenCV_INCLUDE_DIRS})
+target_include_directories(tracker_eval PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

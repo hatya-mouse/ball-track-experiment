@@ -1,0 +1,6 @@
+# Recorded test videos (large binary files)
+videos/*
+!videos/.gitkeep
+
+# Saved evaluation JSON / CSV artifacts
+results/

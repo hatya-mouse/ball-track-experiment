@@ -1,0 +1,13 @@
+{
+  "defaults": {
+    "jump_threshold_px": 80.0
+  },
+  "clips": [
+    {
+      "name": "normal_2balls",
+      "video": "videos/normal_2balls.mov",
+      "expected_balls": 2,
+      "notes": "通常移動（青玉2個）"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "defaults": {
+    "jump_threshold_px": 80.0
+  },
+  "clips": [
+    {
+      "name": "normal_3balls",
+      "video": "videos/normal_3balls.mp4",
+      "expected_balls": 3,
+      "notes": "通常移動（青玉3個）"
+    },
+    {
+      "name": "crossing_2balls",
+      "video": "videos/crossing_2balls.mp4",
+      "expected_balls": 2,
+      "jump_threshold_px": 80.0,
+      "notes": "2球交差（重なり分離テスト）"
+    }
+  ]
+}
