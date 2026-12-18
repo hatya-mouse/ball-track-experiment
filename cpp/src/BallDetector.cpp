@@ -1,4 +1,5 @@
 #include "BallDetector.hpp"
+#include <cmath>
 #include <opencv2/opencv.hpp>
 
 void BallDetector::detect(const cv::Mat &frame,
@@ -104,7 +105,16 @@ std::vector<BallDetection> detect_overlapping_balls(const cv::Mat &mask,
         float cx = static_cast<float>(centroids.at<double>(i, 0));
         float cy = static_cast<float>(centroids.at<double>(i, 1));
 
-        float radius = distance_transform.at<float>(cy, cx);
+        if (!std::isfinite(cx) || !std::isfinite(cy))
+            continue;
+
+        int ix = static_cast<int>(std::lround(cx));
+        int iy = static_cast<int>(std::lround(cy));
+        if (ix < 0 || ix >= distance_transform.cols || iy < 0 ||
+            iy >= distance_transform.rows)
+            continue;
+
+        float radius = distance_transform.at<float>(iy, ix);
         if (radius < min_radius)
             continue;
 
@@ -113,10 +123,10 @@ std::vector<BallDetection> detect_overlapping_balls(const cv::Mat &mask,
         if (circularity < 0.85 || circularity > 1.15)
             continue;
 
-        cv::Rect2f bounding_box =
-            cv::Rect(cx - radius, cy - radius, 2.0 * radius, 2.0 * radius);
-        BallDetection detection = BallDetection(bounding_box, circularity);
-        overlapping_balls.push_back(detection);
+        cv::Rect2f bounding_box(cx - radius, cy - radius, 2.0f * radius,
+                                2.0f * radius);
+        overlapping_balls.emplace_back(bounding_box,
+                                       static_cast<float>(circularity));
     }
 
     return overlapping_balls;
