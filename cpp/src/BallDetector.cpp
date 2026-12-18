@@ -1,16 +1,45 @@
 #include "BallDetector.hpp"
+#include <algorithm>
 #include <cmath>
 #include <opencv2/opencv.hpp>
 
 void BallDetector::detect(const cv::Mat &frame,
                           std::vector<BallDetection> &detections) {
-    cv::Mat masked_frame = ball_mask(frame);
-    detections = detect_overlapping_balls(masked_frame, 15.0f);
+    if (frame.empty()) {
+        detections.clear();
+        return;
+    }
+
+    float scale = 1.0f;
+    cv::Mat work_frame;
+    if (max_detect_width > 0 && frame.cols > max_detect_width) {
+        scale = static_cast<float>(max_detect_width) /
+                static_cast<float>(frame.cols);
+        const int target_h =
+            std::max(1, static_cast<int>(std::lround(frame.rows * scale)));
+        cv::resize(frame, work_frame, cv::Size(max_detect_width, target_h), 0,
+                   0, cv::INTER_AREA);
+    } else {
+        work_frame = frame;
+    }
+
+    cv::Mat masked_frame = ball_mask(work_frame);
+    detections = detect_overlapping_balls(masked_frame, 12.0f);
+
+    if (scale < 1.0f) {
+        const float inv_scale = 1.0f / scale;
+        for (auto &det : detections) {
+            det.bounding_box.x *= inv_scale;
+            det.bounding_box.y *= inv_scale;
+            det.bounding_box.width *= inv_scale;
+            det.bounding_box.height *= inv_scale;
+        }
+    }
 }
 
 cv::Mat BallDetector::ball_mask(const cv::Mat &frame, float min_area) {
     cv::Mat blurred, hsv;
-    cv::GaussianBlur(frame, blurred, cv::Size(7, 7), 0);
+    cv::GaussianBlur(frame, blurred, cv::Size(5, 5), 0);
     cv::cvtColor(blurred, hsv, cv::COLOR_BGR2HSV);
 
     // Create a color mask based on the configured color range
@@ -18,14 +47,15 @@ cv::Mat BallDetector::ball_mask(const cv::Mat &frame, float min_area) {
     cv::inRange(hsv, ball.lower_color, ball.upper_color, color_mask);
 
     // Clean tiny noise in the color mask
-    cv::morphologyEx(
-        color_mask, color_mask, cv::MORPH_OPEN,
-        cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(5, 5)));
+    static const cv::Mat morph_kernel =
+        cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(5, 5));
+    cv::morphologyEx(color_mask, color_mask, cv::MORPH_OPEN, morph_kernel);
 
-    // Crate a glare mask based on the specular glare color range
+    // Create a glare mask based on specular highlights and low-saturation white
     cv::Mat specular_mask, white_mask, bright_mask;
     cv::inRange(hsv, specular_lower, specular_upper, specular_mask);
-    cv::inRange(hsv, cv::Scalar(0, 0, 255), cv::Scalar(0, 0, 255), white_mask);
+    cv::inRange(hsv, cv::Scalar(0, 0, 190), cv::Scalar(180, 60, 255),
+                white_mask);
     cv::bitwise_or(specular_mask, white_mask, bright_mask);
 
     std::vector<std::vector<cv::Point>> color_contours;
@@ -33,33 +63,52 @@ cv::Mat BallDetector::ball_mask(const cv::Mat &frame, float min_area) {
                      cv::CHAIN_APPROX_SIMPLE);
 
     cv::Mat final_mask = color_mask.clone();
+    const cv::Rect image_bounds(0, 0, frame.cols, frame.rows);
 
     for (const auto &contour : color_contours) {
         if (cv::contourArea(contour) < min_area)
             continue;
 
         cv::Point2f center;
-        float radius = 0;
+        float radius = 0.0f;
         cv::minEnclosingCircle(contour, center, radius);
 
-        // Draw a filled circle mask for the detected ball to filter out glare
-        // pixels that touch the ball
-        cv::Mat ball_mask = cv::Mat::zeros(frame.size(), CV_8UC1);
-        cv::circle(ball_mask, center, static_cast<int>(radius), cv::Scalar(255),
-                   cv::FILLED);
+        const int ir = static_cast<int>(std::ceil(radius));
+        const int icx = static_cast<int>(std::lround(center.x));
+        const int icy = static_cast<int>(std::lround(center.y));
+        const cv::Rect roi =
+            cv::Rect(icx - ir, icy - ir, 2 * ir + 1, 2 * ir + 1) & image_bounds;
+        if (roi.empty())
+            continue;
 
-        cv::Mat ball_glare_mask;
-        cv::bitwise_and(bright_mask, ball_mask, ball_glare_mask);
+        // Operate only inside the contour's ROI instead of full-frame masks
+        cv::Mat roi_circle = cv::Mat::zeros(roi.size(), CV_8UC1);
+        cv::circle(roi_circle, cv::Point(icx - roi.x, icy - roi.y), ir,
+                   cv::Scalar(255), cv::FILLED);
 
-        // Combine the ball glare mask with the final mask to include glare
-        // pixels that touch the detected ball
-        cv::bitwise_or(final_mask, ball_glare_mask, final_mask);
+        cv::Mat roi_glare;
+        cv::bitwise_and(bright_mask(roi), roi_circle, roi_glare);
+        cv::bitwise_or(final_mask(roi), roi_glare, final_mask(roi));
     }
 
-    cv::erode(final_mask, final_mask, cv::Mat(), cv::Point(-1, -1), 2);
-    cv::dilate(final_mask, final_mask, cv::Mat(), cv::Point(-1, -1), 2);
+    // Close small edge gaps caused by glare, then fill any enclosed interior
+    // holes so distanceTransform does not shatter a single ball into sub-peaks
+    cv::morphologyEx(final_mask, final_mask, cv::MORPH_CLOSE, morph_kernel);
 
-    return final_mask;
+    std::vector<std::vector<cv::Point>> filled_contours;
+    cv::findContours(final_mask, filled_contours, cv::RETR_EXTERNAL,
+                     cv::CHAIN_APPROX_SIMPLE);
+    cv::Mat hole_filled = cv::Mat::zeros(final_mask.size(), CV_8UC1);
+    for (size_t i = 0; i < filled_contours.size(); ++i) {
+        if (cv::contourArea(filled_contours[i]) >= min_area) {
+            cv::drawContours(hole_filled, filled_contours, static_cast<int>(i),
+                             cv::Scalar(255), cv::FILLED);
+        }
+    }
+
+    cv::morphologyEx(hole_filled, hole_filled, cv::MORPH_OPEN, morph_kernel);
+
+    return hole_filled;
 }
 
 std::vector<BallDetection> detect_overlapping_balls(const cv::Mat &mask,
@@ -74,7 +123,8 @@ std::vector<BallDetection> detect_overlapping_balls(const cv::Mat &mask,
         auto &contour = contours.emplace_back();
         contour.reserve(integer_contour.size());
         for (const auto &point : integer_contour)
-            contour.emplace_back(point.x, point.y);
+            contour.emplace_back(static_cast<float>(point.x),
+                                 static_cast<float>(point.y));
     }
 
     // Calculate the distance transform of the mask to find the centers of
@@ -82,25 +132,30 @@ std::vector<BallDetection> detect_overlapping_balls(const cv::Mat &mask,
     cv::Mat distance_transform;
     cv::distanceTransform(mask, distance_transform, cv::DIST_L2, 5);
 
-    // Find local maxima in the distance transform to identify potential ball
-    // centers
-    int kernel_size = static_cast<int>(min_radius * 1.5f) | 1;
-    cv::Mat kernel = cv::getStructuringElement(
-        cv::MORPH_ELLIPSE, cv::Size(kernel_size, kernel_size));
+    // Use a fast separable rectangular kernel to find local peaks, then
+    // suppress duplicate/shoulder peaks with radius-aware Euclidean circle NMS
+    static const cv::Mat peak_kernel =
+        cv::getStructuringElement(cv::MORPH_RECT, cv::Size(7, 7));
     cv::Mat dilated_distance;
-    cv::dilate(distance_transform, dilated_distance, kernel);
+    cv::dilate(distance_transform, dilated_distance, peak_kernel);
 
-    // Get the local maxima by comparing the distance transform with the dilated
-    // version
     cv::Mat local_maxima = (distance_transform == dilated_distance) &
                            (distance_transform >= min_radius);
 
-    // Extract connected components of peaks to identify overlapping balls
     cv::Mat labels, stats, centroids;
     int num_labels = cv::connectedComponentsWithStats(local_maxima, labels,
                                                       stats, centroids);
 
-    std::vector<BallDetection> overlapping_balls;
+    struct PeakCandidate {
+        float cx;
+        float cy;
+        float radius;
+        float circularity;
+    };
+
+    std::vector<PeakCandidate> candidates;
+    candidates.reserve(std::max(0, num_labels - 1));
+
     for (int i = 1; i < num_labels; ++i) {
         float cx = static_cast<float>(centroids.at<double>(i, 0));
         float cy = static_cast<float>(centroids.at<double>(i, 1));
@@ -123,10 +178,42 @@ std::vector<BallDetection> detect_overlapping_balls(const cv::Mat &mask,
         if (circularity < 0.85 || circularity > 1.15)
             continue;
 
-        cv::Rect2f bounding_box(cx - radius, cy - radius, 2.0f * radius,
-                                2.0f * radius);
-        overlapping_balls.emplace_back(bounding_box,
-                                       static_cast<float>(circularity));
+        candidates.push_back(
+            {cx, cy, radius, static_cast<float>(circularity)});
+    }
+
+    // Radius-aware circle NMS: keep strongest (largest-radius) peaks first and
+    // suppress duplicate plateau peaks / spurious shoulder sub-peaks
+    std::sort(candidates.begin(), candidates.end(),
+              [](const PeakCandidate &a, const PeakCandidate &b) {
+                  return a.radius > b.radius;
+              });
+
+    std::vector<PeakCandidate> kept;
+    kept.reserve(candidates.size());
+    constexpr float nms_center_ratio = 0.9f;
+    for (const auto &cand : candidates) {
+        bool suppressed = false;
+        for (const auto &prev : kept) {
+            const float dx = cand.cx - prev.cx;
+            const float dy = cand.cy - prev.cy;
+            const float min_dist =
+                nms_center_ratio * std::max(cand.radius, prev.radius);
+            if (dx * dx + dy * dy < min_dist * min_dist) {
+                suppressed = true;
+                break;
+            }
+        }
+        if (!suppressed)
+            kept.push_back(cand);
+    }
+
+    std::vector<BallDetection> overlapping_balls;
+    overlapping_balls.reserve(kept.size());
+    for (const auto &cand : kept) {
+        cv::Rect2f bounding_box(cand.cx - cand.radius, cand.cy - cand.radius,
+                                2.0f * cand.radius, 2.0f * cand.radius);
+        overlapping_balls.emplace_back(bounding_box, cand.circularity);
     }
 
     return overlapping_balls;
